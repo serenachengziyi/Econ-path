@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EconPath Pro | 经济学学硕深度定向测评</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;500&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', 'Noto Serif SC', serif; background-color: #F5F2ED; color: #4A443F; }
+        .glass-card { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.3); }
+        .btn-option:active { transform: scale(0.98); }
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.4s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+    </style>
+</head>
+<body class="min-h-screen py-6 px-4 flex justify-center">
+
+<div id="app" class="w-full max-w-2xl">
+    <transition name="fade" mode="out-in">
+        <div v-if="state === 'start'" key="start" class="text-center mt-12 sm:mt-16">
+            <div class="mb-6">
+                <span class="inline-block px-4 py-1 bg-[#4A443F] text-white text-xs uppercase tracking-wider mb-4">经济学学硕深度定向测评</span>
+                <h1 class="text-4xl sm:text-5xl md:text-6xl font-light tracking-[0.3em] mb-6">ECON PATH</h1>
+                <p class="text-xl sm:text-2xl text-gray-600 font-light mb-4">解锁你的学术天赋</p>
+                <p class="text-gray-500 font-light mb-8 sm:mb-12 max-w-lg mx-auto">10道专业测评题，精准定位你的经济学研究方向，为你的研究生生涯找到最优路径</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+                <div class="p-4 bg-white/70 rounded-lg shadow-sm">
+                    <p class="text-lg font-medium text-[#4A443F] mb-2">科学测评</p>
+                    <p class="text-sm text-gray-600">基于经济学专业知识体系，科学分析你的学术倾向</p>
+                </div>
+                <div class="p-4 bg-white/70 rounded-lg shadow-sm">
+                    <p class="text-lg font-medium text-[#4A443F] mb-2">精准定位</p>
+                    <p class="text-sm text-gray-600">10道题快速识别你的优势领域，找到最适合的研究方向</p>
+                </div>
+                <div class="p-4 bg-white/70 rounded-lg shadow-sm">
+                    <p class="text-lg font-medium text-[#4A443F] mb-2">职业规划</p>
+                    <p class="text-sm text-gray-600">结合测评结果，提供个性化的职业发展建议</p>
+                </div>
+            </div>
+            <button @click="state = 'quiz'" class="px-12 py-4 bg-[#4A443F] text-white transition-all tracking-widest uppercase text-sm hover:bg-[#3D3732] shadow-md hover:shadow-lg transform hover:-translate-y-1">开始测评</button>
+        </div>
+
+        <div v-else-if="state === 'quiz'" key="quiz" class="glass-card p-6 sm:p-8 rounded-lg shadow-sm">
+            <div class="flex justify-between text-[10px] tracking-widest text-gray-400 mb-4 sm:mb-6 uppercase">
+                <span>Question {{ currentIdx + 1 }} / 10</span>
+                <span>{{ (currentIdx + 1) * 10 }}%</span>
+            </div>
+            <h2 class="text-lg sm:text-xl mb-6 sm:mb-8 font-medium leading-relaxed">{{ questions[currentIdx].text }}</h2>
+            <div class="space-y-2 sm:space-y-3">
+                <button v-for="(opt, k) in questions[currentIdx].options" @click="next(opt.type)"
+                        class="w-full text-left p-3 sm:p-4 rounded border border-[#D1CDC7] bg-white/50 hover:border-[#4A443F] btn-option transition-all text-sm font-light">
+                    {{ opt.text }}
+                </button>
+            </div>
+        </div>
+
+        <div v-else-if="state === 'result'" key="result" class="w-full">
+            <div class="glass-card p-6 sm:p-8 rounded-lg mb-6">
+                <h2 class="text-center text-xl sm:text-2xl font-light mb-2 sm:mb-3 italic">“{{ finalResult.title }}”</h2>
+                
+                <div class="w-full aspect-square max-w-[250px] mx-auto mb-3 sm:mb-4">
+                    <canvas id="radarChart"></canvas>
+                </div>
+
+                <div class="h-[1px] bg-[#D1CDC7] w-full mb-3 sm:mb-4"></div>
+
+                <article class="prose prose-sm max-w-none text-gray-700 leading-relaxed">
+                    <h3 class="text-lg font-medium text-[#3D3732] mb-2">1. 学术基因深度剖析</h3>
+                    <p class="mb-2 whitespace-pre-line">{{ finalResult.analysis }}</p>
+
+                    <h3 class="text-lg font-medium text-[#3D3732] mb-2">2. 研究生阶段的真实挑战</h3>
+                    <p class="mb-2">{{ finalResult.challenge }}</p>
+
+                    <h3 class="text-lg font-medium text-[#3D3732] mb-2">3. 职业护城河与就业前景</h3>
+                    <p class="mb-2">{{ finalResult.career }}</p>
+
+                    <h3 class="text-lg font-medium text-[#3D3732] mb-2">4. 推荐职业</h3>
+                    <p class="mb-3">{{ finalResult.recommendedJobs }}</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-gray-100 pt-3">
+                        <div class="p-2 bg-white/50 rounded">
+                            <p class="text-[10px] text-gray-400 uppercase font-bold mb-1">推荐导师偏好</p>
+                            <p class="text-xs">{{ finalResult.mentor }}</p>
+                        </div>
+                        <div class="p-2 bg-white/50 rounded">
+                            <p class="text-[10px] text-gray-400 uppercase font-bold mb-1">必读经典文献</p>
+                            <p class="text-xs">{{ finalResult.reading }}</p>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            <div class="text-center pb-4 sm:pb-6">
+                <button @click="reset" class="text-xs border-b border-gray-400 pb-1 text-gray-400">重新测评</button>
+            </div>
+        </div>
+    </transition>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted, nextTick } = Vue;
+
+createApp({
+    setup() {
+        const state = ref('start');
+        const currentIdx = ref(0);
+        const scores = ref({ A: 0, B: 0, C: 0, D: 0 });
+
+        const questions = [
+            { text: "平时刷财经新闻或热点，你最容易被哪类标题吸引？", options: [
+                { text: "央行降息！对未来一年的物价和就业有何影响？", type: 'A' },
+                { text: "某大厂垄断案宣判，互联网行业格局将如何巨变？", type: 'B' },
+                { text: "A股大涨！新能源板块迎来重磅利好，现在还能上车吗？", type: 'C' },
+                { text: "最新算法模型成功预测下一季度GDP走势，准确率达95%！", type: 'D' }
+            ]},
+            { text: "在本科学习或平时的课程论文中，你更喜欢哪种研究方式？", options: [
+                { text: "站在上帝视角，分析国家政策、制度变迁和经济大趋势。", type: 'A' },
+                { text: "聚焦具体企业或消费者，研究他们的行为动机和市场策略。", type: 'B' },
+                { text: "关注资金的流动、资产定价以及如何在风险中寻找收益。", type: 'C' },
+                { text: "沉迷于推导数学公式，用编程软件跑数据、建模型。", type: 'D' }
+            ]},
+            { text: "如果让你去一家公司实习，你最想做哪个岗位？", options: [
+                { text: "宏观政策研究员，分析国家政策对行业大盘的影响。", type: 'A' },
+                { text: "战略咨询顾问，帮企业做市场调研和竞争对手分析。", type: 'B' },
+                { text: "投行/券商分析师，看财报、做估值、参与企业IPO。", type: 'C' },
+                { text: "数据分析师/量化研究员，写代码挖掘海量数据背后的规律。", type: 'D' }
+            ]},
+            { text: "你认为自己性格中最突出的特点是？", options: [
+                { text: "视野开阔，格局大，喜欢思考宏大的哲学或社会问题。", type: 'A' },
+                { text: "逻辑严密，心思细腻，善于洞察人性和事物的细节。", type: 'B' },
+                { text: "敏锐果敢，对金钱和数字敏感，能承受一定的高压。", type: 'C' },
+                { text: "理性客观，极度严谨，能耐得住性子钻研复杂的逻辑。", type: 'D' }
+            ]},
+            { text: "面对一本厚厚的经济学教材，你最头疼的部分是？", options: [
+                { text: "过于微观和琐碎的消费者效用推导。", type: 'A' },
+                { text: "各种空洞无物的宏大叙事和政策口号。", type: 'B' },
+                { text: "除了数学公式和代码，其他文字我都头疼。", type: 'D' },
+                { text: "复杂繁琐的制度演变和历史经济事件。", type: 'C' }
+            ]},
+            { text: "你对未来的期望薪资和工作节奏是怎样的？", options: [
+                { text: "追求稳定体面，薪资中上即可，倾向于体制内或智库机构。", type: 'A' },
+                { text: "薪资与能力挂钩，希望去咨询公司，接受一定强度的出差。", type: 'B' },
+                { text: "渴望高薪！目标是顶级金融圈，接受高压快节奏。", type: 'C' },
+                { text: "靠硬核技术吃饭，凭实力说话，追求高技术门槛带来的高溢价。", type: 'D' }
+            ]},
+            // 扩展的4道题
+            { text: "如果要求你做一个Pre，你最倾向于讲述哪种内容？", options: [
+                { text: "人类社会过去500年的不平等演进史。", type: 'A' },
+                { text: "分析为什么瑞幸咖啡能靠私域流量起死回生。", type: 'B' },
+                { text: "对比中美利差如何决定人民币汇率走势。", type: 'C' },
+                { text: "讲解一个全新的因果推断识别框架（如DID改进型）。", type: 'D' }
+            ]},
+            { text: "你如何看待“数学”在经济学中的角色？", options: [
+                { text: "数学是辅助逻辑的工具，但绝不是经济学的全部。", type: 'A' },
+                { text: "数学应服务于描述市场行为，不应过度炫技。", type: 'B' },
+                { text: "数学是定价的刻度，是管理风险的唯一语言。", type: 'C' },
+                { text: "数学是经济学的硬度，是通往科学的唯一途径。", type: 'D' }
+            ]},
+            { text: "你更愿意在哪个环境下工作？", options: [
+                { text: "安静的图书馆或政府办公室，查阅文献撰写内参报告。", type: 'A' },
+                { text: "奔波在不同城市的工厂或商圈，进行实地调研走访。", type: 'B' },
+                { text: "对着数个显示屏，观察跳动的行情数据和K线波动。", type: 'C' },
+                { text: "对着代码编辑器，调试复杂的脚本，让计算效率提升100倍。", type: 'D' }
+            ]},
+            { text: "如果生命中只剩最后一篇研究，你最想解决？", options: [
+                { text: "为什么有的国家富裕，有的国家却长期深陷贫困？", type: 'A' },
+                { text: "如何设计最优的激励机制，让员工不摸鱼？", type: 'B' },
+                { text: "是否存在一种完美的对冲策略，能永恒跑赢通胀？", type: 'C' },
+                { text: "宇宙中是否真的存在一个揭示经济运行的终极算法？", type: 'D' }
+            ]}
+        ];
+
+        const results = {
+            A: {
+                title: "指点江山的宏观大师",
+                analysis: "你是一个拥有‘上帝视角’的战略思考者。在你的认知体系中，个体行为固然重要，但环境的‘气候’——即制度、政策、周期和历史，才是决定经济盛衰的根本原因 。你对宏大叙事的敏感度极高，能够从繁杂的社会现象中梳理出逻辑主线，这是一种极其稀缺的全局洞察力。\n\n这意味着你天然适合处理那些具有‘外部性’的课题，你眼中的经济学不仅是选择的科学，更是关于正义、分配与发展的政治哲学。你倾向于在宏观波动中寻找国家的定力，在制度演变中寻找未来的方位 。",
+                challenge: "研究生期间，你可能会觉得宏观模型（如DSGE）过于理想化，或者政治经济学文献过于枯燥。你最大的挑战在于如何将‘宏大’转化为‘实证’，避免研究流于泛泛而谈的‘对策建议’，而缺乏严谨的数据支撑。",
+                career: "考公优势显著。你适合在政策研究室、国企战略研究部或券商宏观研究岗发展。你的护城河在于对宏观政策的解读能力，这是即便AI也难以完全取代的‘政治+经济’混合判断力 。",
+                recommendedJobs: "政府政策研究员、智库分析师、央行研究人员、大型企业战略规划师、券商宏观分析师",
+                mentor: "喜欢理论厚重、关注社会现实、有政府智库背景的资深学者。",
+                reading: "凯恩斯《就业、利息和货币通论》、阿西莫格鲁《国家为什么会失败》"
+            },
+            B: {
+                title: "洞察市场的微观侦探",
+                analysis: "你具备极强的‘微观敏锐度’。你关注的是经济学最本质的单元：个体、企业与市场交互。你倾向于通过拆解竞争策略、博弈过程和契约设计来还原真相 。你明白，无论宏观如何变化，具体的价值创造始终发生在企业内部和交易之间。\n\n你心思细腻且逻辑严密，擅长在不对称信息中捕捉行为动机。对于产业政策、平台经济、定价机制，你有天然的直觉。你不是一个抽象的幻想家，而是一个坚实的现实主义者 。",
+                challenge: "你可能需要面对极其复杂的博弈论模型推导，以及对于细分行业数据的深度挖掘。实地调研（田野调查）可能会很辛苦，需要你具备极强的沟通能力与抗挫折感。",
+                career: "大厂战投部、顶级咨询公司、券商行研分析师。你的护城河在于对‘商业闭环’的深刻理解，能够将复杂的市场现象总结为可复制的商业逻辑 。",
+                recommendedJobs: "管理咨询顾问、企业战略分析师、市场研究员、产业政策分析师、券商行业研究员",
+                mentor: "产业经济学大咖、深耕博弈论或实验经济学的实干派教授。",
+                reading: "梯若尔《产业组织理论》、萨缪尔森《经济分析基础》"
+            },
+            C: {
+                title: "乘风破浪的搞钱能手",
+                analysis: "你是一个典型的‘风险偏好者’和‘效率追求者’。在你的价值观里，流动性就是生命力，风险就是收益的代名词 。你对金钱、数字和市场情绪有近乎本能的直觉。你更愿意在高度不确定性的环境中通过博弈获得即时反馈，而不是在故纸堆里寻找长周期的规律 。\n\n你具备极强的目标导向，抗压能力强，对全球资本流动、利率变动、金融科技等领域保持高度好奇。你眼中的经济学是波光粼粼的财富海洋，而你渴望成为那个精准掌舵的人 。",
+                challenge: "读研期间，金融工程的数学门槛（随机微积分、各种偏微分方程）可能会让你感到巨大的压力。此外，金融圈的过度内卷和信息爆炸需要你具备极强的过滤能力和心理素质。",
+                career: "顶级投行、PE/VC、基金公司、银行总行。你的护城河在于对资本流向的敏感度和强大的人脉资源整合能力。你是最直接参与财富再分配的一群人 。",
+                recommendedJobs: "投资银行分析师、基金经理、风险管理师、金融产品设计师、PE/VC投资经理",
+                mentor: "活跃在金融前沿、有深厚业界人脉、关注资产定价或国际金融的导师。",
+                reading: "法玛《有效市场假说》、希勒《非理性繁荣》"
+            },
+            D: {
+                title: "降维打击的数据极客",
+                analysis: "你是经济学中的‘硬核技术派’。你可能对纯粹的文字论证感到不耐烦，但对代码运行成功的瞬间充满成就感 。你崇尚‘数据说服力’，坚信模型优于直觉。你的思维方式是结构化的，擅长将复杂的现实问题抽象为变量、参数与估计框架。\n\n你具备‘降维打击’的能力：当别人还在为某个政策效果争论不休时，你已经跑出了异质性分析和中介效应。你是学术界的工程师，是用计算机语言丈量社会的科学家 。",
+                challenge: "最大的痛点在于代码调试的孤独感，以及统计学中无穷无尽的稳健性检验。你容易陷入‘唯技术论’的误区，而忽略了数据背后真实的社会人文含义。不要让数学公式遮蔽了你对真实世界的观察。",
+                career: "量化私募、互联网算法岗、金融机构风控部。你的护城河在于极高的技术门槛。别人能做的行研你能做，但你做的复杂建模别人做不了 。",
+                recommendedJobs: "量化分析师、数据科学家、金融工程师、算法交易员、经济研究员（量化方向）",
+                mentor: "计量经济学泰斗、精通大数据的交叉学科带头人、注重研究方法论的学者。",
+                reading: "安格里斯特《基本无害的计量经济学》、瓦里安《微观经济学：现代观点》"
+            }
+        };
+
+        const finalResult = computed(() => {
+            const sorted = Object.entries(scores.value).sort((a, b) => b[1] - a[1]);
+            return results[sorted[0][0]];
+        });
+
+        const next = (type) => {
+            scores.value[type]++;
+            if (currentIdx.value < questions.length - 1) {
+                currentIdx.value++;
+            } else {
+                state.value = 'result';
+                nextTick(renderChart);
+            }
+        };
+
+        const renderChart = () => {
+            const ctx = document.getElementById('radarChart');
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['宏观/制度', '微观/产业', '金融/资本', '数量/技术'],
+                    datasets: [{
+                        label: '能力基因匹配度',
+                        data: [scores.value.A, scores.value.B, scores.value.C, scores.value.D],
+                        backgroundColor: 'rgba(74, 68, 63, 0.2)',
+                        borderColor: '#4A443F',
+                        borderWidth: 1,
+                        pointBackgroundColor: '#4A443F'
+                    }]
+                },
+                options: {
+                    scales: { r: { min: 0, ticks: { display: false } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        };
+
+        const reset = () => {
+            currentIdx.value = 0;
+            scores.value = { A: 0, B: 0, C: 0, D: 0 };
+            state.value = 'start';
+        };
+
+        return { state, currentIdx, questions, next, finalResult, scores, reset };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>
